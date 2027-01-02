@@ -244,4 +244,5 @@ class LaMetricAppsSelectEntity(LaMetricAppsEntity, SelectEntity):
         await self.coordinator.lametric.activate_widget(
             package=package, widget_id=widget_id
         )
-        await self.coordinator.async_request_refresh()
+        # Not debounced: selecting the next or previous widget builds on this state.
+        await self.coordinator.async_refresh()

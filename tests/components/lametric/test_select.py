@@ -365,6 +365,34 @@ async def test_app(
     assert state.state == "Weather"
 
 
+async def test_app_select_next_in_quick_succession(
+    hass: HomeAssistant,
+    mock_lametric: MagicMock,
+) -> None:
+    """Test each selection continues from the widget shown by the previous one."""
+
+    async def activate_widget(*, package: str, widget_id: str) -> None:
+        """Show the widget, like the device does."""
+        apps = copy.deepcopy(mock_lametric.apps.return_value)
+        for app in apps.values():
+            for key, widget in app.widgets.items():
+                widget.visible = app.package == package and key == widget_id
+        mock_lametric.apps.return_value = apps
+
+    mock_lametric.activate_widget.side_effect = activate_widget
+
+    for expected in ("Weather", "Message Board", "Radio"):
+        await hass.services.async_call(
+            SELECT_DOMAIN,
+            SelectService.SELECT_NEXT,
+            {TargetKey.ENTITY_ID: "select.frenck_s_lametric_app"},
+            blocking=True,
+        )
+        state = hass.states.get("select.frenck_s_lametric_app")
+        assert state
+        assert state.state == expected
+
+
 async def test_app_connection_error(
     hass: HomeAssistant,
     mock_lametric: MagicMock,
