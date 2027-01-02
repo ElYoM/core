@@ -59,8 +59,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up LaMetric number based on a config entry."""
-    runtime_data = entry.runtime_data
-    coordinator = runtime_data.device
+    coordinator = entry.runtime_data.device
     async_add_entities(
         LaMetricNumberEntity(
             coordinator=coordinator,

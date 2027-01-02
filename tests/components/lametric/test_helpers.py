@@ -85,20 +85,39 @@ def test_widget_labels() -> None:
     assert widget_options(apps) == ["Custom", "App A", "App B"]
 
 
-def test_widget_labels_duplicates() -> None:
-    """Test that duplicate widget names get their position appended."""
+@pytest.mark.parametrize(
+    ("first_index", "second_index", "expected"),
+    [
+        pytest.param(
+            0,
+            3,
+            [("Weather (a1)", "com.a", "a1"), ("Weather (a2)", "com.a", "a2")],
+            id="original_order",
+        ),
+        pytest.param(
+            3,
+            0,
+            [("Weather (a2)", "com.a", "a2"), ("Weather (a1)", "com.a", "a1")],
+            id="swapped_order",
+        ),
+    ],
+)
+def test_widget_labels_duplicates(
+    first_index: int, second_index: int, expected: list[tuple[str, str, str]]
+) -> None:
+    """Test that duplicate names keep their widget when the carousel changes."""
     apps = {
         "com.a": _app(
             "com.a",
             "App A",
             {
                 "a1": {
-                    "index": 0,
+                    "index": first_index,
                     "package": "com.a",
                     "settings": {"_title": "Weather"},
                 },
                 "a2": {
-                    "index": 3,
+                    "index": second_index,
                     "package": "com.a",
                     "settings": {"_title": "Weather"},
                 },
@@ -106,10 +125,7 @@ def test_widget_labels_duplicates() -> None:
         ),
     }
 
-    assert widget_labels(apps) == [
-        ("Weather 0", "com.a", "a1"),
-        ("Weather 3", "com.a", "a2"),
-    ]
+    assert widget_labels(apps) == expected
 
 
 def test_widget_labels_generated_suffix_collision() -> None:
@@ -133,20 +149,17 @@ def test_widget_labels_generated_suffix_collision() -> None:
                 "a3": {
                     "index": 2,
                     "package": "com.a",
-                    "settings": {"_title": "Weather 0"},
+                    "settings": {"_title": "Weather (a1)"},
                 },
             },
         ),
     }
 
-    labels = widget_labels(apps)
-    assert labels == [
-        ("Weather 1", "com.a", "a1"),
-        ("Weather 2", "com.a", "a2"),
-        ("Weather 0", "com.a", "a3"),
+    assert widget_labels(apps) == [
+        ("Weather (a1) (a1)", "com.a", "a1"),
+        ("Weather (a2)", "com.a", "a2"),
+        ("Weather (a1)", "com.a", "a3"),
     ]
-    # Every label stays unique, so each option maps to one widget.
-    assert len({label for label, _, _ in labels}) == len(labels)
 
 
 def test_current_widget() -> None:

@@ -118,6 +118,4 @@ class LaMetricAppsSensorEntity(LaMetricAppsEntity, SensorEntity):
     @override
     def native_value(self) -> str | None:
         """Return the widget currently shown on the device."""
-        if not (apps := self.coordinator.data):
-            return None
-        return current_widget(apps)
+        return current_widget(self.coordinator.data)

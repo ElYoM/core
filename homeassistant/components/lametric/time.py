@@ -81,8 +81,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up LaMetric time based on a config entry."""
-    runtime_data = entry.runtime_data
-    coordinator = runtime_data.device
+    coordinator = entry.runtime_data.device
     if coordinator.data.model == MODEL_SKY:
         return
 

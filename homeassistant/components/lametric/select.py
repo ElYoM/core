@@ -230,25 +230,18 @@ class LaMetricAppsSelectEntity(LaMetricAppsEntity, SelectEntity):
     @override
     def current_option(self) -> str | None:
         """Return the selected entity option to represent the entity state."""
-        if not (apps := self.coordinator.data):
-            return None
-        return current_widget(apps)
+        return current_widget(self.coordinator.data)
 
     @lametric_exception_handler
     @override
     async def async_select_option(self, option: str) -> None:
         """Show the selected widget on the device."""
-        if not (apps := self.coordinator.data):
-            return
         targets = {
             label: (package, widget_id)
-            for label, package, widget_id in widget_labels(apps)
+            for label, package, widget_id in widget_labels(self.coordinator.data)
         }
-        if (target := targets.get(option)) is None:
-            # The options changed between rendering and selecting; nothing
-            # to activate for this option any more.
-            return
+        package, widget_id = targets[option]
         await self.coordinator.lametric.activate_widget(
-            package=target[0], widget_id=target[1]
+            package=package, widget_id=widget_id
         )
         await self.coordinator.async_request_refresh()

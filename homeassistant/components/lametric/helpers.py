@@ -65,11 +65,11 @@ def widget_labels(apps: dict[str, App]) -> list[tuple[str, str, str]]:
     """Return all widgets of a device as (label, package, widget ID).
 
     Widgets are ordered like the carousel on the device. A widget is named
-    after its own title, falling back to the title of its app. Names that
-    occur more than once get their position in the carousel appended; a
-    generated label never collides with another widget's name.
+    after its own title, falling back to the title of its app. Titles that
+    occur more than once get the widget ID appended, which, unlike the position
+    in the carousel, keeps pointing to the same widget when it is moved.
     """
-    entries = [
+    entries = sorted(
         (
             widget.index,
             app.package,
@@ -78,26 +78,18 @@ def widget_labels(apps: dict[str, App]) -> list[tuple[str, str, str]]:
         )
         for app in apps.values()
         for widget_id, widget in app.widgets.items()
-    ]
-    entries.sort()
-    counts = Counter(entry[3] for entry in entries)
-    # Reserve the names of the widgets that keep theirs, so a generated
-    # label cannot take the place of an actual title.
-    used = {label for _, _, _, label in entries if counts[label] == 1}
-    labeled: list[tuple[str, str, str]] = []
-    for index, package, widget_id, label in entries:
-        if counts[label] == 1:
-            labeled.append((label, package, widget_id))
-            continue
-        name = f"{label} {index}"
-        while name in used:
-            # The position is already taken by another widget's title;
-            # step forward until the label is free.
-            index += 1
-            name = f"{label} {index}"
-        used.add(name)
-        labeled.append((name, package, widget_id))
-    return labeled
+    )
+    titles = Counter(title for _, _, _, title in entries)
+    labels: list[tuple[str, str, str]] = []
+    for _, package, widget_id, title in entries:
+        label = title
+        if titles[title] > 1:
+            label = f"{title} ({widget_id})"
+            # Never take the name of a widget that is actually titled like this.
+            while label in titles:
+                label = f"{label} ({widget_id})"
+        labels.append((label, package, widget_id))
+    return labels
 
 
 def widget_options(apps: dict[str, App]) -> list[str]:

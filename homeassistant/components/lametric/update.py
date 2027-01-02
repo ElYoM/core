@@ -22,8 +22,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up LaMetric update platform."""
 
-    runtime_data = config_entry.runtime_data
-    coordinator = runtime_data.device
+    coordinator = config_entry.runtime_data.device
 
     if coordinator.data.os_version >= AwesomeVersion("2.3.0"):
         async_add_entities([LaMetricUpdate(coordinator)])

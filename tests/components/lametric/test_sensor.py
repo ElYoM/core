@@ -1,13 +1,21 @@
 """Tests for the LaMetric sensor platform."""
 
+import copy
+from unittest.mock import MagicMock
+
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    snapshot_platform,
+)
 from syrupy.assertion import SnapshotAssertion
 
-from homeassistant.components.lametric.const import DOMAIN
-from homeassistant.const import EntityStateAttribute, Platform
+from homeassistant.components.lametric.const import DOMAIN, SCAN_INTERVAL
+from homeassistant.const import STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
 
 pytestmark = pytest.mark.usefixtures(
     "entity_registry_enabled_by_default", "init_integration"
@@ -45,20 +53,24 @@ async def test_wifi_signal(
     assert device.sw_version == "2.2.2"
 
 
-async def test_current_app(
+async def test_current_app_visibility_not_reported(
     hass: HomeAssistant,
-    entity_registry: er.EntityRegistry,
+    mock_lametric: MagicMock,
 ) -> None:
-    """Test the LaMetric current app sensor."""
+    """Test the current app is unknown when the device leaves out visibility."""
     state = hass.states.get("sensor.frenck_s_lametric_current_app")
     assert state
-    assert (
-        state.attributes.get(EntityStateAttribute.FRIENDLY_NAME)
-        == "Frenck's LaMetric Current app"
-    )
     assert state.state == "Clock"
-    entry = entity_registry.async_get(state.entity_id)
-    assert entry
-    assert entry.device_id
-    assert entry.entity_category is None
-    assert entry.unique_id == "SA110405124500W00BS9-current_app"
+
+    # Firmware older than 2.3.0 does not report which widget is visible.
+    apps = copy.deepcopy(mock_lametric.apps.return_value)
+    for app in apps.values():
+        for widget in app.widgets.values():
+            widget.visible = None
+    mock_lametric.apps.return_value = apps
+    async_fire_time_changed(hass, dt_util.utcnow() + SCAN_INTERVAL)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.frenck_s_lametric_current_app")
+    assert state
+    assert state.state == STATE_UNKNOWN

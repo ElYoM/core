@@ -38,7 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LaMetricConfigEntry) -> 
         # Devices with firmware older than 2.1.0 have no apps endpoint;
         # keep them working and leave the app entities unavailable until
         # the device reports its apps.
-        LOGGER.warning(
+        LOGGER.info(
             "Unable to fetch installed apps from %s, app entities will be unavailable",
             coordinator.data.name,
         )
